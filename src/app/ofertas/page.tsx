@@ -97,7 +97,7 @@ export default async function Offers({
             label="Localização"
             defaultValue={f.location}
             options={[
-              { value: "", label: "Toda Inhambane" },
+              { value: "", label: "Todo Inhambane" },
               ...localities,
               ...(f.location &&
               !localities.some((place) => place.value === f.location)
