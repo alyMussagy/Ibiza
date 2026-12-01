@@ -117,7 +117,7 @@ export function SearchForm({
         name="local"
         label="Para onde vamos?"
         initialValue={query}
-        options={[{ value: "", label: "Toda Inhambane" }, ...localities]}
+        options={[{ value: "", label: "Todo Inhambane" }, ...localities]}
         icon={MapPin}
       />
       <SearchChoice
