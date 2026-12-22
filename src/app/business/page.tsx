@@ -6,31 +6,31 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-export const metadata = { title: "IBIZA Business" };
+export const metadata = {
+  title: "Para parceiros",
+  description: "Apresenta o teu alojamento, evento, restaurante ou experiência em Inhambane e recebe pedidos de reserva.",
+  alternates: { canonical: "/business" },
+};
 export default function Business() {
   return (
     <main id="main" className="shell category-page">
       <span className="eyebrow coral">IBIZA BUSINESS</span>
-      <h1>
-        Local por natureza.
-        <br />
-        Ligado a novas possibilidades.
-      </h1>
+      <h1>Recebe pedidos de reserva de quem visita Inhambane.</h1>
       <p className="lead">
-        Uma área para apresentar o teu negócio e acompanhar a aprovação pela
-        equipa IBIZA.
+        Publica o teu alojamento, evento, restaurante ou experiência, define as
+        datas e as vagas, e confirma ou recusa cada pedido.
       </p>
       <div className="info-grid">
         {[
           [
             Building2,
             "O teu espaço no IBIZA",
-            "Uma presença para apresentar o teu negócio.",
+            "Anúncios com descrição, preço de referência e até 8 fotografias.",
           ],
           [
             ShieldCheck,
             "Parceiros verificados",
-            "Todas as candidaturas estarão sujeitas a aprovação manual.",
+            "A equipa IBIZA revê cada candidatura e cada anúncio antes de ficar visível.",
           ],
           [
             LayoutDashboard,
@@ -48,9 +48,15 @@ export default function Business() {
           );
         })}
       </div>
+      <h2>Como começar</h2>
+      <ol>
+        <li>Cria uma conta e confirma o teu email.</li>
+        <li>Apresenta o teu negócio: tipo, localização, contacto e descrição.</li>
+        <li>Depois de aprovado, publica anúncios e abre datas para reserva.</li>
+      </ol>
       <p className="notice">
-        Cria uma conta, confirma o teu email e apresenta o teu negócio. Todos os
-        parceiros precisam de aprovação antes de publicar serviços.
+        O IBIZA não processa pagamentos online: o pedido de reserva não é uma
+        cobrança.
       </p>
       <div className="account-links">
         <Button asChild>

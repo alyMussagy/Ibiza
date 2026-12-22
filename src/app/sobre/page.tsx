@@ -1,5 +1,9 @@
 import Link from "next/link";
-export const metadata = { title: "Sobre o projecto" };
+export const metadata = {
+  title: "Sobre o projecto",
+  description: "O que é o IBIZA, o marketplace de turismo e entretenimento que começa em Inhambane.",
+  alternates: { canonical: "/sobre" },
+};
 export default function About() {
   return (
     <main id="main" className="shell category-page prose-page">
@@ -17,7 +21,7 @@ export default function About() {
       </p>
       <h2 id="privacidade">Privacidade nesta versão</h2>
       <p>
-        Consulta a nossa <Link href="/privacidade">página de privacidade</Link>
+        Consulta a nossa <Link href="/privacidade">página de privacidade</Link>{" "}
         para saberes que dados usamos, como funciona a entrada com Google e
         como nos contactar.
       </p>

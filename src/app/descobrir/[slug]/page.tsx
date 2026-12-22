@@ -6,6 +6,8 @@ import { ShareButton } from "@/components/marketplace/share-button";
 export function generateStaticParams() {
   return demoListings.map((l) => ({ slug: l.slug }));
 }
+export const metadata = { title: "Inspiração", robots: { index: false } };
+export const dynamicParams = false;
 export default async function Detail({
   params,
 }: {

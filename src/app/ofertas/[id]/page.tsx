@@ -7,9 +7,26 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ArrowLeft, MapPin, Store, Heart } from "lucide-react";
 import { createServerSupabase, hasSupabaseConfig } from "@/lib/supabase/server";
+import { recordFunnelEvent } from "@/features/analytics/funnel";
 import { PhotoGallery } from "@/components/marketplace/photo-gallery";
 import { Button } from "@/components/ui/button";
-export const metadata = { title: "Oferta do parceiro" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const fallback = { title: "Oferta do parceiro" };
+  if (!z.uuid().safeParse(id).success || !hasSupabaseConfig()) return fallback;
+  const { data } = await (await createServerSupabase())
+    .from("listings")
+    .select("title,description,location")
+    .eq("id", id)
+    .eq("status", "published")
+    .maybeSingle();
+  if (!data) return fallback;
+  return {
+    title: `${data.title} · ${data.location}`,
+    description: data.description.slice(0, 160),
+    alternates: { canonical: `/ofertas/${id}` },
+  };
+}
 export default async function OfferDetail({
   params,
 }: {
@@ -29,6 +46,7 @@ export default async function OfferDetail({
     .maybeSingle();
   if (error) throw new Error("Não foi possível consultar esta oferta.");
   if (!item) notFound();
+  await recordFunnelEvent("offer_viewed", item.id);
   const {
     data: { user },
   } = await supabase.auth.getUser();

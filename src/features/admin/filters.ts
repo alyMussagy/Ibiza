@@ -38,6 +38,7 @@ export function adminHref(
   return base + (p.size ? "?" + p.toString() : "");
 }
 export const auditLabels: Record<string, string> = {
+  "place.saved": "Local guardado",
   "partner.submitted": "Candidatura enviada",
   "partner.reviewed": "Candidatura revista",
   "listing.saved": "Anúncio guardado",

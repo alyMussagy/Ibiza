@@ -2,13 +2,14 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Building2, Store, CalendarDays, History } from "lucide-react";
+import { LayoutDashboard, Building2, Store, CalendarDays, History, MapPin } from "lucide-react";
 
 const sections = [
   { href: "/", label: "Visão geral", Icon: LayoutDashboard },
   { href: "/parceiros", label: "Parceiros", Icon: Building2 },
   { href: "/anuncios", label: "Anúncios", Icon: Store },
   { href: "/reservas", label: "Reservas", Icon: CalendarDays },
+  { href: "/locais", label: "Locais", Icon: MapPin },
   { href: "/auditoria", label: "Auditoria", Icon: History },
 ];
 

@@ -48,7 +48,7 @@ test("logótipo oficial aparece e business orienta para candidatura", async ({
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("banner").getByRole("img", { name: "IBIZA", exact: true }),
+    page.getByRole("banner").getByRole("img", { name: "IBIZA Travel", exact: true }),
   ).toBeVisible();
   await page.goto("/business");
   await page.getByRole("link", { name: "Apresentar o meu negócio" }).click();

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { History, Search } from "lucide-react";
 import { requireAdmin } from "@admin/lib/auth";
 import { AdminPagination } from "@admin/components/navigation";
@@ -46,6 +47,7 @@ export default async function Audit({
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range((page - 1) * 20, page * 20 - 1);
+  if (error?.code === "PGRST103" && page > 1) redirect("/auditoria");
   if (error) throw new Error("Não foi possível consultar a auditoria.");
   return (
     <main id="main" className="shell category-page">

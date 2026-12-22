@@ -302,7 +302,7 @@ $$;
 REVOKE ALL ON FUNCTION public.update_own_profile(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.update_own_profile(text) TO authenticated;
 
-INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('44ecd3fcd605f7d3370ed01354cad46b224096dd421fffe22fe1c8755fa0606b',1793621161902);
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('07451c1c0233632d5aceceda528806d0b1c22dfec3628d1ec36305c76959fc00',1793621161902);
 
 ALTER TABLE "listings" ADD COLUMN "location" text DEFAULT '' NOT NULL;
 
@@ -365,7 +365,7 @@ END;$$;
 REVOKE ALL ON FUNCTION public.review_listing(uuid,integer,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.review_listing(uuid,integer,text,text) TO authenticated;
 
-INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('78035d6c661a39c7c5b2fe0ac77f7a381a5e24b1c36a1e60cfe9b1352d9cce2c',1793625996089);
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('f6ca824da4d9fc28512fca5e8e27ba19488092e52f60ae29d66702c5815170c5',1793625996089);
 
 INSERT INTO storage.buckets(id,name,public,file_size_limit,allowed_mime_types) VALUES('listing-photos','listing-photos',false,3145728,ARRAY['image/jpeg','image/png','image/webp']);
 
@@ -397,7 +397,7 @@ END;$$;
 REVOKE ALL ON FUNCTION public.attach_listing_photo(uuid,text,text,integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.attach_listing_photo(uuid,text,text,integer) TO authenticated;
 
-INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('eaaeed05be44759f5975090007c93dfcfea830dbbfb6f9e13a5a3a93b0b4d7fd',1793626676261);
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('bc5a8b8337bba62e3cd0989cdb02ffea6a3dd8cba351d9fa147a1472ee5167fd',1793626676261);
 
 CREATE FUNCTION public.set_listing_favorite(target_listing uuid, desired boolean) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
@@ -418,7 +418,7 @@ END;$$;
 REVOKE ALL ON FUNCTION public.set_listing_favorite(uuid,boolean) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.set_listing_favorite(uuid,boolean) TO authenticated;
 
-INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('683f86cd49c73832afc88a57bac0f56b54c7b60e4fa6885ecf56674432c2acef',1793627189014);
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('e3b9d83b59ae3d1081da2ad0621472a23790a412af08e0f32e9055748f6e2935',1793627189014);
 
 CREATE TABLE "availability_slots" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -590,7 +590,7 @@ END;$$;
 REVOKE ALL ON FUNCTION public.close_availability(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.close_availability(uuid) TO authenticated;
 
-INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('f7041ee92f216f47282b853afd86bd52f2b3e2e81e32152574def78312dc5a57',1793629851185);
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('663ec08b377d18b5f8f98f554ac9208ff1c8a74ebf822e41b18de556783dcb5e',1793629851185);
 
 -- Tombstones prevent a concurrent attachment from reviving a file queued for deletion.
 CREATE TABLE public.photo_deletions(storage_path text PRIMARY KEY,listing_id uuid NOT NULL REFERENCES public.listings(id),created_at timestamptz NOT NULL DEFAULT now());
@@ -859,6 +859,312 @@ REVOKE ALL ON FUNCTION public.enqueue_notification_email() FROM PUBLIC,anon,auth
 CREATE TRIGGER enqueue_email AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.enqueue_notification_email();
 
 INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('ec08acd5339884a767efdf14a8142c2deb1bcc58044f2d59048067ae11bb4bff',1793634571969);
+
+-- First-party, session-level traffic and partner lead attribution.
+CREATE TABLE IF NOT EXISTS public.traffic_sessions (
+  session_id uuid PRIMARY KEY,
+  profile_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  source text NOT NULL,
+  campaign text,
+  device text NOT NULL CHECK (device IN ('mobile','desktop','tablet')),
+  landing_path text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS traffic_sessions_created_at_idx ON public.traffic_sessions(created_at DESC);
+CREATE INDEX IF NOT EXISTS traffic_sessions_profile_created_idx ON public.traffic_sessions(profile_id, created_at);
+ALTER TABLE public.traffic_sessions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.traffic_sessions FROM anon, authenticated;
+GRANT SELECT ON public.traffic_sessions TO authenticated;
+DROP POLICY IF EXISTS admin_traffic_sessions ON public.traffic_sessions;
+CREATE POLICY admin_traffic_sessions ON public.traffic_sessions FOR SELECT TO authenticated USING (public.is_platform_admin());
+
+CREATE OR REPLACE FUNCTION public.record_traffic_session(
+  p_session_id uuid, p_source text, p_campaign text, p_device text, p_landing_path text
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+  IF p_session_id IS NULL OR p_source IS NULL OR length(p_source) NOT BETWEEN 1 AND 80
+    OR p_campaign IS NOT NULL AND length(p_campaign)>100
+    OR p_device NOT IN ('mobile','desktop','tablet')
+    OR p_landing_path IS NULL OR length(p_landing_path) NOT BETWEEN 1 AND 160
+    OR left(p_landing_path,1)<>'/' OR left(p_landing_path,2)='//'
+  THEN RAISE EXCEPTION 'Invalid traffic session'; END IF;
+
+  INSERT INTO public.traffic_sessions(session_id,profile_id,source,campaign,device,landing_path)
+  VALUES (p_session_id,auth.uid(),p_source,p_campaign,p_device,p_landing_path)
+  ON CONFLICT (session_id) DO UPDATE SET
+    profile_id=coalesce(public.traffic_sessions.profile_id,auth.uid()),
+    last_seen_at=now();
+END;$$;
+REVOKE ALL ON FUNCTION public.record_traffic_session(uuid,text,text,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.record_traffic_session(uuid,text,text,text,text) TO anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_traffic_summary(period_days integer)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE result jsonb;
+BEGIN
+  IF NOT public.is_platform_admin() THEN RAISE EXCEPTION 'Administrator required'; END IF;
+  IF period_days NOT IN (7,30,90) THEN RAISE EXCEPTION 'Invalid period'; END IF;
+
+  WITH scoped AS (
+    SELECT source,device,created_at FROM public.traffic_sessions
+    WHERE created_at >= now()-make_interval(days=>period_days)
+  ), leads AS (
+    SELECT coalesce(first_visit.source,'Não atribuída') AS source
+    FROM public.partner_applications application
+    LEFT JOIN LATERAL (
+      SELECT visit.source FROM public.traffic_sessions visit
+      WHERE visit.profile_id=application.submitted_by AND visit.created_at<=application.created_at
+      ORDER BY visit.created_at LIMIT 1
+    ) first_visit ON true
+    WHERE application.created_at >= now()-make_interval(days=>period_days)
+  )
+  SELECT jsonb_build_object(
+    'sessions',(SELECT count(*) FROM scoped),
+    'devices',(SELECT jsonb_build_object(
+      'mobile',count(*) FILTER (WHERE device='mobile'),
+      'desktop',count(*) FILTER (WHERE device='desktop'),
+      'tablet',count(*) FILTER (WHERE device='tablet')) FROM scoped),
+    'sources',(SELECT coalesce(jsonb_agg(to_jsonb(item)),'[]'::jsonb) FROM (
+      SELECT source,count(*)::integer AS count FROM scoped GROUP BY source ORDER BY count DESC,source LIMIT 8
+    ) item),
+    'trend',(SELECT coalesce(jsonb_agg(to_jsonb(item) ORDER BY item.day),'[]'::jsonb) FROM (
+      SELECT (created_at AT TIME ZONE 'Africa/Maputo')::date AS day,count(*)::integer AS count
+      FROM scoped GROUP BY 1 ORDER BY 1
+    ) item),
+    'lead_sources',(SELECT coalesce(jsonb_agg(to_jsonb(item)),'[]'::jsonb) FROM (
+      SELECT source,count(*)::integer AS count FROM leads GROUP BY source ORDER BY count DESC,source LIMIT 8
+    ) item)
+  ) INTO result;
+  RETURN result;
+END;$$;
+REVOKE ALL ON FUNCTION public.admin_traffic_summary(integer) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_traffic_summary(integer) TO authenticated;
+
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('15e8cc3d0c54ad7217729ee60ab8c0c62536969ab5d570ff4646b6a82a458310',1793634671969);
+
+-- Approximate country/city attribution from Vercel request headers. No IP or coordinates stored.
+ALTER TABLE public.traffic_sessions
+  ADD COLUMN IF NOT EXISTS country_code text,
+  ADD COLUMN IF NOT EXISTS region_code text,
+  ADD COLUMN IF NOT EXISTS city text;
+
+CREATE OR REPLACE FUNCTION public.record_traffic_session(
+  p_session_id uuid, p_source text, p_campaign text, p_device text,
+  p_landing_path text, p_country_code text, p_region_code text, p_city text
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+  IF p_session_id IS NULL OR p_source IS NULL OR length(p_source) NOT BETWEEN 1 AND 80
+    OR p_campaign IS NOT NULL AND length(p_campaign)>100
+    OR p_device NOT IN ('mobile','desktop','tablet')
+    OR p_landing_path IS NULL OR length(p_landing_path) NOT BETWEEN 1 AND 160
+    OR left(p_landing_path,1)<>'/' OR left(p_landing_path,2)='//'
+    OR p_country_code IS NOT NULL AND p_country_code !~ '^[A-Z]{2}$'
+    OR p_region_code IS NOT NULL AND (p_country_code IS NULL OR p_region_code !~ '^[A-Z0-9]{1,3}$')
+    OR p_city IS NOT NULL AND (p_country_code IS NULL OR length(p_city)>80)
+  THEN RAISE EXCEPTION 'Invalid traffic session'; END IF;
+
+  INSERT INTO public.traffic_sessions
+    (session_id,profile_id,source,campaign,device,landing_path,country_code,region_code,city)
+  VALUES
+    (p_session_id,auth.uid(),p_source,p_campaign,p_device,p_landing_path,p_country_code,p_region_code,p_city)
+  ON CONFLICT (session_id) DO UPDATE SET
+    profile_id=coalesce(public.traffic_sessions.profile_id,auth.uid()),
+    country_code=coalesce(public.traffic_sessions.country_code,excluded.country_code),
+    region_code=coalesce(public.traffic_sessions.region_code,excluded.region_code),
+    city=coalesce(public.traffic_sessions.city,excluded.city),
+    last_seen_at=now();
+END;$$;
+REVOKE ALL ON FUNCTION public.record_traffic_session(uuid,text,text,text,text,text,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.record_traffic_session(uuid,text,text,text,text,text,text,text) TO anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_traffic_summary(period_days integer)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE result jsonb;
+BEGIN
+  IF NOT public.is_platform_admin() THEN RAISE EXCEPTION 'Administrator required'; END IF;
+  IF period_days NOT IN (7,30,90) THEN RAISE EXCEPTION 'Invalid period'; END IF;
+
+  WITH scoped AS (
+    SELECT source,device,created_at,country_code,region_code,city FROM public.traffic_sessions
+    WHERE created_at >= now()-make_interval(days=>period_days)
+  ), leads AS (
+    SELECT coalesce(first_visit.source,'Não atribuída') AS source
+    FROM public.partner_applications application
+    LEFT JOIN LATERAL (
+      SELECT visit.source FROM public.traffic_sessions visit
+      WHERE visit.profile_id=application.submitted_by AND visit.created_at<=application.created_at
+      ORDER BY visit.created_at LIMIT 1
+    ) first_visit ON true
+    WHERE application.created_at >= now()-make_interval(days=>period_days)
+  )
+  SELECT jsonb_build_object(
+    'sessions',(SELECT count(*) FROM scoped),
+    'devices',(SELECT jsonb_build_object(
+      'mobile',count(*) FILTER (WHERE device='mobile'),
+      'desktop',count(*) FILTER (WHERE device='desktop'),
+      'tablet',count(*) FILTER (WHERE device='tablet')) FROM scoped),
+    'sources',(SELECT coalesce(jsonb_agg(to_jsonb(item)),'[]'::jsonb) FROM (
+      SELECT source,count(*)::integer AS count FROM scoped GROUP BY source ORDER BY count DESC,source LIMIT 8
+    ) item),
+    'locations',(SELECT coalesce(jsonb_agg(to_jsonb(item)),'[]'::jsonb) FROM (
+      SELECT country_code AS country,region_code AS region,city,count(*)::integer AS count
+      FROM scoped GROUP BY country_code,region_code,city ORDER BY count DESC,country_code,city LIMIT 10
+    ) item),
+    'trend',(SELECT coalesce(jsonb_agg(to_jsonb(item) ORDER BY item.day),'[]'::jsonb) FROM (
+      SELECT (created_at AT TIME ZONE 'Africa/Maputo')::date AS day,count(*)::integer AS count
+      FROM scoped GROUP BY 1 ORDER BY 1
+    ) item),
+    'lead_sources',(SELECT coalesce(jsonb_agg(to_jsonb(item)),'[]'::jsonb) FROM (
+      SELECT source,count(*)::integer AS count FROM leads GROUP BY source ORDER BY count DESC,source LIMIT 8
+    ) item)
+  ) INTO result;
+  RETURN result;
+END;$$;
+REVOKE ALL ON FUNCTION public.admin_traffic_summary(integer) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_traffic_summary(integer) TO authenticated;
+
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('dc199909a243e926aef8a2577ed9951455af57c1b629a1bd88089d006f56b172',1793634771969);
+
+-- A versão de 5 argumentos (0015) deixou de ser usada e continuava aberta a anónimos.
+DROP FUNCTION IF EXISTS public.record_traffic_session(uuid,text,text,text,text);
+
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('17e5c6730cd4cc5cc69c3e8277e4f81e3d36be56d547ef9552f9ab591f6ed908',1793634871969);
+
+-- Funil de medição: contagens agregadas por dia, sem dados pessoais.
+CREATE TABLE IF NOT EXISTS public.funnel_daily (
+  day date NOT NULL,
+  event text NOT NULL CHECK (event IN ('search_performed','offer_viewed')),
+  listing_key uuid NOT NULL,
+  total integer NOT NULL DEFAULT 1,
+  PRIMARY KEY (day, event, listing_key)
+);
+ALTER TABLE public.funnel_daily ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.funnel_daily FROM PUBLIC, anon, authenticated;
+
+
+CREATE OR REPLACE FUNCTION public.record_funnel_event(event_name text, target_listing uuid DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE key uuid := '00000000-0000-0000-0000-000000000000';
+BEGIN
+  IF event_name = 'offer_viewed' THEN
+    SELECT l.id INTO key FROM public.listings l JOIN public.organizations o ON o.id=l.organization_id
+      WHERE l.id=target_listing AND l.status='published' AND o.approval='approved';
+    IF NOT FOUND THEN RETURN; END IF;
+  ELSIF event_name IS DISTINCT FROM 'search_performed' THEN
+    RETURN;
+  END IF;
+  INSERT INTO public.funnel_daily AS f(day,event,listing_key)
+    VALUES((now() AT TIME ZONE 'Africa/Maputo')::date, event_name, key)
+    ON CONFLICT(day,event,listing_key) DO UPDATE SET total=f.total+1;
+END $$;
+REVOKE ALL ON FUNCTION public.record_funnel_event(text,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.record_funnel_event(text,uuid) TO anon, authenticated;
+
+
+CREATE OR REPLACE FUNCTION public.admin_funnel_summary(period_days integer)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE since timestamptz; since_day date;
+BEGIN
+  IF NOT public.is_platform_admin() THEN RAISE EXCEPTION 'Administrator required'; END IF;
+  IF period_days IS NULL OR period_days NOT IN (7,30,90) THEN RAISE EXCEPTION 'Invalid period'; END IF;
+  since_day := (now() AT TIME ZONE 'Africa/Maputo')::date - (period_days - 1);
+  since := since_day::timestamp AT TIME ZONE 'Africa/Maputo';
+  RETURN jsonb_build_object(
+    'signups', (SELECT count(*) FROM auth.users u WHERE u.email_confirmed_at >= since),
+    'searches', (SELECT coalesce(sum(total),0) FROM public.funnel_daily WHERE event='search_performed' AND day >= since_day),
+    'offer_views', (SELECT coalesce(sum(total),0) FROM public.funnel_daily WHERE event='offer_viewed' AND day >= since_day),
+    'applications', (SELECT count(*) FROM public.partner_applications WHERE created_at >= since),
+    'requests', (SELECT count(*) FROM public.reservations WHERE created_at >= since),
+    'confirmations', (SELECT count(*) FROM public.reservations WHERE created_at >= since AND status IN ('confirmed','completed'))
+  );
+END $$;
+REVOKE ALL ON FUNCTION public.admin_funnel_summary(integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_funnel_summary(integer) TO authenticated;
+
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('671382b41a73a31e3bead9183ce4a9d90867b8a8a612d564b0e1b70a26eb25e5',1793634971969);
+
+-- Os bilhetes passam a ser emitidos quando o parceiro confirma o pedido, também em eventos pagos.
+-- O pagamento é combinado fora da plataforma: confirmar significa que o parceiro aceita a entrada.
+CREATE OR REPLACE FUNCTION public.issue_free_tickets() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF NEW.status='confirmed' AND EXISTS(SELECT 1 FROM public.ticket_categories WHERE slot_id=NEW.slot_id) THEN
+ INSERT INTO public.tickets(reservation_id,customer_id,ordinal) SELECT NEW.id,NEW.customer_id,n FROM generate_series(1,NEW.quantity) n ON CONFLICT(reservation_id,ordinal) DO NOTHING;
+ END IF;RETURN NEW;
+END;$$;
+CREATE OR REPLACE FUNCTION public.check_in_ticket(qr_token text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE t public.tickets%ROWTYPE; r public.reservations%ROWTYPE;
+BEGIN
+ IF qr_token IS NULL OR length(qr_token)<>72 THEN RETURN 'invalid'; END IF;
+ SELECT * INTO t FROM public.tickets WHERE token=qr_token;
+ IF NOT FOUND THEN RETURN 'invalid'; END IF;
+ SELECT * INTO r FROM public.reservations WHERE id=t.reservation_id FOR UPDATE;
+ IF NOT EXISTS(SELECT 1 FROM public.organization_members m JOIN auth.users u ON u.id=m.profile_id JOIN public.organizations o ON o.id=m.organization_id WHERE m.organization_id=r.organization_id AND m.profile_id=auth.uid() AND m.role IN ('owner','manager','scanner') AND u.email_confirmed_at IS NOT NULL AND o.approval='approved') THEN RETURN 'invalid'; END IF;
+ IF r.status<>'confirmed' OR r.starts_at>clock_timestamp()+interval '2 hours' OR r.ends_at<=clock_timestamp() THEN RETURN 'inactive'; END IF;
+ SELECT * INTO t FROM public.tickets WHERE id=t.id FOR UPDATE;
+ IF t.checked_in_at IS NOT NULL THEN RETURN 'used'; END IF;
+ UPDATE public.tickets SET checked_in_at=clock_timestamp(),checked_in_by=auth.uid() WHERE id=t.id;
+ INSERT INTO public.audit_logs(actor_id,organization_id,action,details) VALUES(auth.uid(),r.organization_id,'ticket.checked_in',jsonb_build_object('ticket_id',t.id,'reservation_id',r.id));
+ RETURN 'accepted';
+END;$$;
+
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('0adb73f025493c8f4b45be7244b85668df37b8137b0e309452407fa611dd0f9e',1793635071969);
+
+-- Guia de locais para o mapa. Escrita apenas por administradores, através de save_place.
+CREATE TABLE IF NOT EXISTS public.places (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL CHECK (length(name) BETWEEN 2 AND 120),
+  category text NOT NULL CHECK (category IN ('restaurante','bar','alojamento','actividade','praia','compras','transporte','dinheiro','saude','combustivel')),
+  description text NOT NULL DEFAULT '' CHECK (length(description) <= 600),
+  locality text NOT NULL CHECK (length(locality) BETWEEN 2 AND 80),
+  address text NOT NULL DEFAULT '' CHECK (length(address) <= 200),
+  phone text NOT NULL DEFAULT '' CHECK (phone = '' OR phone ~ '^[+0-9 ()-]{6,30}$'),
+  website text NOT NULL DEFAULT '' CHECK (website = '' OR (website ~ '^https://[^ ]+$' AND length(website) <= 300)),
+  opening_hours text NOT NULL DEFAULT '' CHECK (length(opening_hours) <= 200),
+  latitude double precision NOT NULL CHECK (latitude BETWEEN -27 AND -10),
+  longitude double precision NOT NULL CHECK (longitude BETWEEN 30 AND 41),
+  published boolean NOT NULL DEFAULT false,
+  featured_until date,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.places ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.places FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.places TO anon, authenticated;
+DROP POLICY IF EXISTS published_places ON public.places;
+CREATE POLICY published_places ON public.places FOR SELECT TO anon, authenticated USING (published);
+DROP POLICY IF EXISTS admin_places ON public.places;
+CREATE POLICY admin_places ON public.places FOR SELECT TO authenticated USING (public.is_platform_admin());
+
+
+CREATE OR REPLACE FUNCTION public.save_place(target uuid, payload jsonb)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE item public.places%ROWTYPE; saved uuid;
+BEGIN
+  IF NOT public.is_platform_admin() OR NOT EXISTS(SELECT 1 FROM auth.users WHERE id=auth.uid() AND email_confirmed_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'Administrator required';
+  END IF;
+  item := jsonb_populate_record(NULL::public.places, payload);
+  IF target IS NULL THEN
+    INSERT INTO public.places(name,category,description,locality,address,phone,website,opening_hours,latitude,longitude,published,featured_until)
+    VALUES(trim(item.name),item.category,coalesce(item.description,''),trim(item.locality),coalesce(item.address,''),coalesce(item.phone,''),
+      coalesce(item.website,''),coalesce(item.opening_hours,''),item.latitude,item.longitude,coalesce(item.published,false),item.featured_until)
+    RETURNING id INTO saved;
+  ELSE
+    UPDATE public.places SET name=trim(item.name),category=item.category,description=coalesce(item.description,''),locality=trim(item.locality),
+      address=coalesce(item.address,''),phone=coalesce(item.phone,''),website=coalesce(item.website,''),opening_hours=coalesce(item.opening_hours,''),
+      latitude=item.latitude,longitude=item.longitude,published=coalesce(item.published,false),featured_until=item.featured_until,updated_at=now()
+    WHERE id=target RETURNING id INTO saved;
+    IF saved IS NULL THEN RAISE EXCEPTION 'Place unavailable'; END IF;
+  END IF;
+  INSERT INTO public.audit_logs(actor_id,organization_id,action,details)
+    VALUES(auth.uid(),NULL,'place.saved',jsonb_build_object('place_id',saved,'published',coalesce(item.published,false),'featured_until',item.featured_until));
+  RETURN saved;
+END $$;
+REVOKE ALL ON FUNCTION public.save_place(uuid,jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_place(uuid,jsonb) TO authenticated;
+
+INSERT INTO drizzle.__drizzle_migrations(hash,created_at) VALUES('e0e0f926db9e75dd27a32e338d88919e610c811bfc3d13e37a18e27e11eab5f5',1793635171969);
 
 ALTER TABLE drizzle.__drizzle_migrations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON drizzle.__drizzle_migrations FROM anon, authenticated;

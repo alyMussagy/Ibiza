@@ -2,7 +2,7 @@ import Link from "next/link";
 import { filterListings, categories } from "@/features/listings/catalog";
 import { SearchForm } from "@/components/marketplace/search-form";
 import { ListingCard } from "@/components/marketplace/listing-card";
-export const metadata = { title: "Explorar" };
+export const metadata = { title: "Explorar", robots: { index: false } };
 export default async function Explore({
   searchParams,
 }: {

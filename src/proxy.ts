@@ -24,20 +24,8 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 export const config = {
+  // Todas as páginas: uma sessão renovada tem de ser sempre gravada nos cookies.
   matcher: [
-    "/login",
-    "/registo",
-    "/recuperar-conta",
-    "/actualizar-palavra-passe",
-    "/perfil",
-    "/favoritos",
-    "/notificacoes",
-    "/reservas",
-    "/bilhetes",
-    "/ofertas/:path*",
-    "/auth/:path*",
-    "/business/:path*",
-    "/admin/:path*",
-    "/media/:path*",
+    "/((?!api|_next/static|_next/image|.*\\.(?:png|jpe?g|webp|svg|ico|txt|xml)$).*)",
   ],
 };

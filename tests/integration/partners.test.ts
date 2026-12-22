@@ -35,6 +35,12 @@ beforeAll(async () => {
     "0012_nightly_stays.sql",
     "0013_team_support.sql",
     "0014_email_outbox.sql",
+    "0015_traffic_attribution.sql",
+    "0016_traffic_geography.sql",
+    "0017_drop_legacy_traffic_rpc.sql",
+    "0018_funnel.sql",
+    "0019_tickets_on_confirmation.sql",
+    "0020_places.sql",
   ])
     await db.exec(
       readFileSync(
@@ -642,7 +648,7 @@ it("proprietário gere scanner sem conceder propriedade ou administração", asy
   ]);
 });
 
-it("confirmação paga não emite QR e a fila de emails permanece privada", async () => {
+it("confirmação paga emite QR, o cancelamento invalida-o e a fila de emails permanece privada", async () => {
   await asUser(alice);
   const slot = (
     await db.query<{ id: string }>(
@@ -672,7 +678,7 @@ it("confirmação paga não emite QR e a fila de emails permanece privada", asyn
         booking,
       ])
     ).rows,
-  ).toHaveLength(0);
+  ).toHaveLength(1);
   await asUser(admin);
   await db.query(
     "SELECT public.support_reservation($1,true,'Cancelamento solicitado pelo cliente')",
@@ -691,4 +697,50 @@ it("confirmação paga não emite QR e a fila de emails permanece privada", asyn
     (await db.query("SELECT * FROM public.notification_email_jobs")).rows
       .length,
   ).toBeGreaterThan(0);
+});
+it("tráfego: migrações repetíveis e sem a RPC antiga", async () => {
+  await db.exec("RESET ROLE");
+  for (const file of ["0015_traffic_attribution.sql", "0016_traffic_geography.sql", "0017_drop_legacy_traffic_rpc.sql"])
+    await db.exec(readFileSync(new URL(`../../src/db/migrations/${file}`, import.meta.url), "utf8"));
+  const r = await db.query<{ args: number }>(
+    "SELECT pronargs AS args FROM pg_proc WHERE proname='record_traffic_session'",
+  );
+  expect(r.rows).toEqual([{ args: 8 }]);
+});
+
+it("funil: só administradores leem e eventos inválidos não são gravados", async () => {
+  await db.exec("RESET ROLE; SET ROLE anon; SELECT set_config('request.jwt.claim.sub','',false)");
+  await db.query("SELECT public.record_funnel_event('search_performed')");
+  await db.query("SELECT public.record_funnel_event('search_performed')");
+  await db.query("SELECT public.record_funnel_event('outro')");
+  await db.query("SELECT public.record_funnel_event('offer_viewed','99999999-9999-4999-8999-999999999999')");
+  await expect(db.query("SELECT * FROM public.funnel_daily")).rejects.toThrow("permission denied");
+  await expect(db.query("SELECT public.admin_funnel_summary(30)")).rejects.toThrow("permission denied");
+  await asUser(alice);
+  await expect(db.query("SELECT public.admin_funnel_summary(30)")).rejects.toThrow("Administrator required");
+  await asUser(admin);
+  const { rows } = await db.query<{ s: { searches: number; offer_views: number; signups: number } }>(
+    "SELECT public.admin_funnel_summary(30) AS s",
+  );
+  expect(rows[0].s.searches).toBe(2);
+  expect(rows[0].s.offer_views).toBe(0);
+  expect(rows[0].s.signups).toBe(3);
+});
+
+it("locais: só administradores escrevem e o público só vê os publicados", async () => {
+  const place = (name: string, published: boolean) =>
+    JSON.stringify({ name, category: "bar", locality: "Tofo", latitude: -23.85, longitude: 35.54, published });
+  await asUser(alice);
+  await expect(db.query("SELECT public.save_place(NULL,$1)", [place("Bar A", true)])).rejects.toThrow("Administrator required");
+  await asUser(admin);
+  await db.query("SELECT public.save_place(NULL,$1)", [place("Bar visível", true)]);
+  await db.query("SELECT public.save_place(NULL,$1)", [place("Bar oculto", false)]);
+  await expect(
+    db.query("SELECT public.save_place(NULL,$1)", [JSON.stringify({ ...JSON.parse(place("Mau", true)), website: "javascript:alert(1)" })]),
+  ).rejects.toThrow();
+  expect((await db.query("SELECT * FROM public.places")).rows).toHaveLength(2);
+  await db.exec("RESET ROLE; SET ROLE anon; SELECT set_config('request.jwt.claim.sub','',false)");
+  expect((await db.query<{ name: string }>("SELECT name FROM public.places")).rows).toEqual([{ name: "Bar visível" }]);
+  await expect(db.query("UPDATE public.places SET published=true")).rejects.toThrow("permission denied");
+  await expect(db.query("SELECT public.save_place(NULL,$1)", [place("Anon", true)])).rejects.toThrow("permission denied");
 });

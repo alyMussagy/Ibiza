@@ -1,5 +1,5 @@
 -- First-party, session-level traffic and partner lead attribution.
-CREATE TABLE public.traffic_sessions (
+CREATE TABLE IF NOT EXISTS public.traffic_sessions (
   session_id uuid PRIMARY KEY,
   profile_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
   source text NOT NULL,
@@ -9,14 +9,15 @@ CREATE TABLE public.traffic_sessions (
   created_at timestamptz NOT NULL DEFAULT now(),
   last_seen_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX traffic_sessions_created_at_idx ON public.traffic_sessions(created_at DESC);
-CREATE INDEX traffic_sessions_profile_created_idx ON public.traffic_sessions(profile_id, created_at);
+CREATE INDEX IF NOT EXISTS traffic_sessions_created_at_idx ON public.traffic_sessions(created_at DESC);
+CREATE INDEX IF NOT EXISTS traffic_sessions_profile_created_idx ON public.traffic_sessions(profile_id, created_at);
 ALTER TABLE public.traffic_sessions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.traffic_sessions FROM anon, authenticated;
 GRANT SELECT ON public.traffic_sessions TO authenticated;
+DROP POLICY IF EXISTS admin_traffic_sessions ON public.traffic_sessions;
 CREATE POLICY admin_traffic_sessions ON public.traffic_sessions FOR SELECT TO authenticated USING (public.is_platform_admin());
 
-CREATE FUNCTION public.record_traffic_session(
+CREATE OR REPLACE FUNCTION public.record_traffic_session(
   p_session_id uuid, p_source text, p_campaign text, p_device text, p_landing_path text
 ) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
@@ -36,7 +37,7 @@ END;$$;
 REVOKE ALL ON FUNCTION public.record_traffic_session(uuid,text,text,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.record_traffic_session(uuid,text,text,text,text) TO anon,authenticated;
 
-CREATE FUNCTION public.admin_traffic_summary(period_days integer)
+CREATE OR REPLACE FUNCTION public.admin_traffic_summary(period_days integer)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE result jsonb;
 BEGIN

@@ -23,5 +23,9 @@ export async function requireAdmin(next = "/admin") {
     .maybeSingle();
   if (error || data?.role !== "super_admin")
     redirect("/perfil?notice=sem-permissao");
+  // As acções administrativas só correm no painel, que tem a página /mfa.
+  const { data: level, error: levelError } =
+    await session.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (levelError || level?.currentLevel !== "aal2") redirect("/mfa");
   return session;
 }

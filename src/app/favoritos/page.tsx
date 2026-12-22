@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Heart, Compass, ArrowLeft, ArrowRight } from "lucide-react";
 import { requireUser } from "@/features/auth/session";
 import { OfferCard } from "@/components/marketplace/offer-card";
@@ -27,6 +28,7 @@ export default async function Favorites({
     .order("created_at", { ascending: false })
     .order("listing_id")
     .range((page - 1) * 12, page * 12 - 1);
+  if (error?.code === "PGRST103" && page > 1) redirect("/favoritos");
   if (error) throw new Error("Não foi possível consultar os favoritos.");
   const { data: items, error: offerError } = marks?.length
     ? await supabase

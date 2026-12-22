@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createServerSupabase, hasSupabaseConfig } from "@/lib/supabase/server";
 
-export const adminRoutes = ["/", "/parceiros", "/anuncios", "/reservas", "/auditoria"] as const;
+export const adminRoutes = ["/", "/parceiros", "/anuncios", "/reservas", "/locais", "/auditoria"] as const;
 export const adminOAuthNextCookie = "ibiza_admin_oauth_next";
 
 export function adminOrigin() {
@@ -22,7 +22,8 @@ export function adminNext(value: unknown) {
     : "/";
 }
 
-export async function requireAdmin(next = "/") {
+/** Conta administradora, sem exigir ainda o segundo factor (usado só em /mfa). */
+export async function requireAdminAccount(next = "/") {
   if (!hasSupabaseConfig()) redirect(`/login?next=${encodeURIComponent(adminNext(next))}`);
   const supabase = await createServerSupabase();
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -35,4 +36,12 @@ export async function requireAdmin(next = "/") {
     .maybeSingle();
   if (roleError || role?.role !== "super_admin") redirect("/sem-acesso");
   return { supabase, user };
+}
+
+export async function requireAdmin(next = "/") {
+  const session = await requireAdminAccount(next);
+  const { data, error } = await session.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || data?.currentLevel !== "aal2")
+    redirect(`/mfa?next=${encodeURIComponent(adminNext(next))}`);
+  return session;
 }
