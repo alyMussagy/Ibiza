@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Building2, Store, CalendarDays, History, MapPin } from "lucide-react";
+import { LayoutDashboard, Building2, Store, CalendarDays, History, MapPin, KeyRound } from "lucide-react";
 
 const sections = [
   { href: "/", label: "Visão geral", Icon: LayoutDashboard },
@@ -11,6 +11,7 @@ const sections = [
   { href: "/reservas", label: "Reservas", Icon: CalendarDays },
   { href: "/locais", label: "Locais", Icon: MapPin },
   { href: "/auditoria", label: "Auditoria", Icon: History },
+  { href: "/conta", label: "Minha conta", Icon: KeyRound },
 ];
 
 function PendingMark() {
