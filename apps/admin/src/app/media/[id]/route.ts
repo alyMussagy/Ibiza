@@ -1,7 +1,7 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { z } from "zod";
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
@@ -19,6 +19,10 @@ export async function GET(
     .maybeSingle();
   if (error) return new Response(null, { status: 503, headers });
   if (!photo) return new Response(null, { status: 404, headers });
+  // O navegador guarda a fotografia, mas confirma sempre a permissão antes de a voltar a mostrar.
+  const cached = { ...headers, "Cache-Control": "private, no-cache", ETag: `"${id}"` };
+  if (request.headers.get("if-none-match") === cached.ETag)
+    return new Response(null, { status: 304, headers: cached });
   const { data, error: downloadError } = await supabase.storage
     .from("listing-photos")
     .download(photo.storage_path);
@@ -36,7 +40,7 @@ export async function GET(
   if (!mime) return new Response(null, { status: 404, headers });
   return new Response(data, {
     headers: {
-      ...headers,
+      ...cached,
       "Content-Type": mime,
       "Content-Security-Policy": "default-src 'none'; sandbox",
     },

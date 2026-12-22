@@ -4,6 +4,7 @@ import { Save, Send, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormSelect } from "@/components/ui/form-select";
 import { saveListing, reviewListing } from "@/features/listings/actions";
+import { keepValues } from "./keep-values";
 export type EditableListing = {
   id: string;
   organization_id: string;
@@ -18,13 +19,15 @@ export type EditableListing = {
 export function ListingForm({
   organizations,
   item,
+  hasPhotos = false,
 }: {
   organizations: { id: string; name: string }[];
   item?: EditableListing;
+  hasPhotos?: boolean;
 }) {
   const [state, action, pending] = useActionState(saveListing, {});
   return (
-    <form action={action} className="account-form">
+    <form action={action} onSubmit={keepValues(action)} className="account-form">
       <input type="hidden" name="id" value={item?.id ?? ""} />
       <input type="hidden" name="revision" value={item?.revision ?? 1} />
       <label>
@@ -124,7 +127,7 @@ export function ListingForm({
         <Button
           name="intent"
           value="draft"
-          variant="outline"
+          variant={hasPhotos ? "outline" : "default"}
           disabled={pending}
         >
           {pending ? (
@@ -132,13 +135,16 @@ export function ListingForm({
           ) : (
             <Save size={18} />
           )}
-          Guardar rascunho
+          {hasPhotos ? "Guardar rascunho" : item ? "Guardar" : "Guardar e juntar fotografias"}
         </Button>
-        <Button name="intent" value="submit" disabled={pending}>
-          <Send size={18} />
-          Enviar para análise
-        </Button>
+        {hasPhotos && (
+          <Button name="intent" value="submit" disabled={pending}>
+            <Send size={18} />
+            Enviar para análise
+          </Button>
+        )}
       </div>
+      {!hasPhotos && <p>Para enviar para análise, o anúncio precisa de pelo menos uma fotografia.</p>}
     </form>
   );
 }
@@ -151,7 +157,7 @@ export function ListingReviewForm({
 }) {
   const [state, action, pending] = useActionState(reviewListing, {});
   return (
-    <form action={action} className="account-form">
+    <form action={action} onSubmit={keepValues(action)} className="account-form">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="revision" value={revision} />
       <label>

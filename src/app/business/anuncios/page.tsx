@@ -2,7 +2,7 @@ import { ListingOperations } from "@/components/forms/listing-operations";
 import { PhotoGallery } from "@/components/marketplace/photo-gallery";
 import { PhotoUpload } from "@/components/forms/photo-upload";
 import Link from "next/link";
-import { Plus, ArrowLeft, Pencil, Store } from "lucide-react";
+import { Plus, ArrowLeft, Pencil, Store, CalendarPlus } from "lucide-react";
 import { requireUser } from "@/features/auth/session";
 import { ListingForm } from "@/components/forms/listing-form";
 import { reviewLabels } from "@/features/listings/validation";
@@ -65,7 +65,13 @@ export default async function Listings({
       </div>
       {p.guardado === "1" && (
         <p role="status" className="form-success">
-          Anúncio guardado.
+          Rascunho guardado.{" "}
+          {editing && <a href="#fotografias">Junta as fotografias em baixo.</a>}
+        </p>
+      )}
+      {p.guardado === "enviado" && (
+        <p role="status" className="form-success">
+          Anúncio enviado para análise.
         </p>
       )}
       {!orgs?.length ? (
@@ -90,9 +96,21 @@ export default async function Listings({
             key={editing ? `${editing.id}:${editing.revision}` : "new"}
             organizations={orgs}
             item={editing}
+            hasPhotos={!!editing?.listing_photos.length}
           />
+          {editing?.category === "eventos" && (
+            <div className="notice">
+              <p>Um evento precisa de data e bilhetes antes de ir para análise.</p>
+              <Button asChild variant="outline">
+                <Link href="/business/disponibilidade">
+                  <CalendarPlus size={18} />
+                  Definir data e bilhetes
+                </Link>
+              </Button>
+            </div>
+          )}
           {editing && (
-            <section>
+            <section id="fotografias">
               <h2>Fotografias</h2>
               <PhotoGallery photos={editing.listing_photos} />
               <ListingOperations
@@ -110,9 +128,9 @@ export default async function Listings({
               ["draft", "rejected"].includes(editing.review_status) &&
               editing.listing_photos.length < 8 ? (
                 <PhotoUpload
-                  key={editing.revision}
                   id={editing.id}
-                  revision={editing.revision}
+                  title={editing.title}
+                  count={editing.listing_photos.length}
                 />
               ) : (
                 <p className="notice">

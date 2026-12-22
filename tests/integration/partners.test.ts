@@ -42,6 +42,7 @@ beforeAll(async () => {
     "0019_tickets_on_confirmation.sql",
     "0020_places.sql",
     "0021_admin_create_partner.sql",
+    "0022_place_photos.sql",
   ])
     await db.exec(
       readFileSync(
@@ -769,4 +770,18 @@ it("só o administrador regista parceiros, já aprovados, para uma conta confirm
     [id],
   );
   expect(rows.rows).toEqual([{ approval: "approved", role: "owner", profile_id: bob }]);
+});
+
+it("só o administrador junta a fotografia a um local, e só uma que exista na pasta desse local", async () => {
+  await asUser(admin);
+  const id = (await db.query<{ id: string }>("SELECT id FROM public.places LIMIT 1")).rows[0].id;
+  const path = `${id}/${alice}.jpg`;
+  await expect(db.query("SELECT public.set_place_photo($1,$2)", [id, path])).rejects.toThrow("Upload missing");
+  await asUser(alice);
+  await expect(db.query("INSERT INTO storage.objects(bucket_id,name) VALUES('place-photos',$1)", [path])).rejects.toThrow("row-level security");
+  await expect(db.query("SELECT public.set_place_photo($1,NULL)", [id])).rejects.toThrow("Administrator required");
+  await asUser(admin);
+  await db.query("INSERT INTO storage.objects(bucket_id,name) VALUES('place-photos',$1)", [path]);
+  await db.query("SELECT public.set_place_photo($1,$2)", [id, path]);
+  expect((await db.query<{ photo_path: string }>("SELECT photo_path FROM public.places WHERE id=$1", [id])).rows[0].photo_path).toBe(path);
 });

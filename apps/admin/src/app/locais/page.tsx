@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Pencil, Plus } from "lucide-react";
 import { requireAdmin } from "@admin/lib/auth";
 import { PlaceForm } from "@admin/components/place-form";
+import { PlacePhoto } from "@admin/components/place-photo";
 import { Button } from "@/components/ui/button";
 import { isSponsored, placeCategories, type Place } from "@/features/places/catalog";
 
@@ -25,6 +26,11 @@ export default async function Places({ searchParams }: { searchParams: Promise<{
         <section className="account-card">
           <h2>{editing ? "Editar local" : "Novo local"}</h2>
           <PlaceForm key={editing?.id ?? "new"} place={editing} />
+          {editing ? (
+            <PlacePhoto key={editing.id} id={editing.id} name={editing.name} path={editing.photo_path} />
+          ) : (
+            <p>A fotografia junta-se depois de guardar o local.</p>
+          )}
           <Link href="/locais" className="text-link">Cancelar</Link>
         </section>
       ) : (

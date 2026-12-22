@@ -4,6 +4,7 @@ import { MapPin, Store, ArrowUpRight, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FavoriteButton } from "@/components/forms/favorite-button";
 import { categories } from "@/features/listings/catalog";
+import { EventDate } from "./event-date";
 export type OfferCardData = {
   id: string;
   title: string;
@@ -51,6 +52,7 @@ export function OfferCard({
       <p>
         <MapPin size={16} aria-hidden="true" /> {item.location}
       </p>
+      {item.category === "eventos" && <EventDate id={item.id} />}
       <p>
         {item.description.slice(0, 180)}
         {item.description.length > 180 ? "…" : ""}

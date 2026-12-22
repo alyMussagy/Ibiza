@@ -5,7 +5,7 @@ import type { Map as LeafletMap, LayerGroup, CircleMarker } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Globe, MapPin, Navigation, Phone, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { isSponsored, placeCategories, type Place } from "@/features/places/catalog";
+import { isSponsored, placeCategories, placePhotoUrl, type Place } from "@/features/places/catalog";
 
 const tiles = process.env.NEXT_PUBLIC_MAP_TILES_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const categoryOf = (value: string) => placeCategories.find((c) => c.value === value);
@@ -104,6 +104,10 @@ export function PlaceMap({ places, today }: { places: Place[]; today: string }) 
           <article key={place.id}>
             {isSponsored(place, today) && (
               <span className="status-badge"><Star size={14} aria-hidden="true" /> Patrocinado</span>
+            )}
+            {place.photo_path && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="place-image" src={placePhotoUrl(place.photo_path)} alt={place.name} loading="lazy" />
             )}
             <h2>{place.name}</h2>
             <p>{categoryOf(place.category)?.label} · {place.locality}</p>

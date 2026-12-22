@@ -1117,6 +1117,47 @@ a.bg-primary {
 .account-form textarea {
   resize: vertical;
 }
+.account-form input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: #e31c4b;
+}
+.account-form label.check-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.account-form fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 20px;
+  align-items: start;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #e5e5e5;
+  border-radius: 18px;
+}
+.account-form legend {
+  padding: 0 8px;
+  font-weight: 700;
+}
+.account-form .wide-field {
+  grid-column: 1 / -1;
+}
+.location-picker {
+  height: 320px;
+  border-radius: 14px;
+  z-index: 0;
+}
+.place-image {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+  border-radius: 14px;
+}
 .account-links {
   display: flex;
   flex-direction: column;

@@ -16,7 +16,25 @@ export async function saveListing(
         "Revê os campos, a descrição (mínimo 30 caracteres) e o preço em MZN.",
     };
   const v = p.data;
-  const { error } = await supabase.rpc("save_listing", {
+  if (v.intent === "submit") {
+    const photos = await supabase
+      .from("listing_photos")
+      .select("id", { count: "exact", head: true })
+      .eq("listing_id", v.id || "00000000-0000-0000-0000-000000000000");
+    if (photos.error || !photos.count)
+      return { error: "Guarda o rascunho e junta pelo menos uma fotografia antes de enviar para análise." };
+    if (v.category === "eventos") {
+      const dates = await supabase
+        .from("availability_slots")
+        .select("id", { count: "exact", head: true })
+        .eq("listing_id", v.id)
+        .eq("active", true)
+        .gt("starts_at", new Date().toISOString());
+      if (dates.error || !dates.count)
+        return { error: "Um evento precisa de data. Guarda o rascunho e define-a em Datas e vagas." };
+    }
+  }
+  const { data: saved, error } = await supabase.rpc("save_listing", {
     listing_id: v.id || null,
     org_id: v.organizationId,
     expected_revision: v.revision,
@@ -37,7 +55,11 @@ export async function saveListing(
   revalidatePath("/admin/anuncios");
   revalidatePath("/anuncios");
   revalidatePath("/ofertas");
-  redirect("/business/anuncios?guardado=1");
+  redirect(
+    v.intent === "submit"
+      ? "/business/anuncios?guardado=enviado"
+      : `/business/anuncios?editar=${saved}&guardado=1`,
+  );
 }
 export async function reviewListing(
   _: FormState,

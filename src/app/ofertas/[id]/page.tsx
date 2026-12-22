@@ -8,6 +8,7 @@ import { z } from "zod";
 import { ArrowLeft, MapPin, Store, Heart } from "lucide-react";
 import { createServerSupabase, hasSupabaseConfig } from "@/lib/supabase/server";
 import { recordFunnelEvent } from "@/features/analytics/funnel";
+import { EventDate } from "@/components/marketplace/event-date";
 import { PhotoGallery } from "@/components/marketplace/photo-gallery";
 import { Button } from "@/components/ui/button";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -92,6 +93,7 @@ export default async function OfferDetail({
       <p className="lead">
         <MapPin size={20} aria-hidden="true" /> {item.location}
       </p>
+      {item.category === "eventos" && <EventDate id={item.id} />}
       {user?.email_confirmed_at ? (
         <FavoriteButton id={id} saved={!!favorite.data} />
       ) : (

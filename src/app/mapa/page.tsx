@@ -16,7 +16,8 @@ export default async function MapPage() {
     const supabase = await createServerSupabase();
     const { data, error } = await supabase
       .from("places")
-      .select("id,name,category,description,locality,address,phone,website,opening_hours,latitude,longitude,published,featured_until")
+      // "*" para o mapa continuar a funcionar antes da migração 0022 (fotografias).
+      .select("*")
       .eq("published", true)
       .order("name")
       .limit(500);

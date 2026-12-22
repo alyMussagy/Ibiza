@@ -25,7 +25,12 @@ export type Place = {
   longitude: number;
   published: boolean;
   featured_until: string | null;
+  photo_path?: string | null;
 };
+
+export function placePhotoUrl(path: string) {
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/place-photos/${path}`;
+}
 
 /** Data de hoje em Moçambique (UTC+2), no formato AAAA-MM-DD. */
 export function todayInMaputo(now = Date.now()) {
