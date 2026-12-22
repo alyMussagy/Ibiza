@@ -2,16 +2,14 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Building2, Store, CalendarDays, History, MapPin, KeyRound } from "lucide-react";
+import { LayoutDashboard, Building2, CalendarDays, MapPin, BarChart3 } from "lucide-react";
 
 const sections = [
   { href: "/", label: "Visão geral", Icon: LayoutDashboard },
-  { href: "/parceiros", label: "Parceiros", Icon: Building2 },
-  { href: "/anuncios", label: "Anúncios", Icon: Store },
+  { href: "/parceiros", label: "Parceiros", Icon: Building2, also: "/anuncios" },
   { href: "/reservas", label: "Reservas", Icon: CalendarDays },
   { href: "/locais", label: "Locais", Icon: MapPin },
-  { href: "/auditoria", label: "Auditoria", Icon: History },
-  { href: "/conta", label: "Minha conta", Icon: KeyRound },
+  { href: "/estatisticas", label: "Estatísticas", Icon: BarChart3 },
 ];
 
 function PendingMark() {
@@ -25,7 +23,7 @@ export function AdminMenu() {
 
   return <nav className="admin-menu" aria-label="Administração IBIZA">
     <div className="shell admin-menu-inner">
-      {sections.map(({ href, label, Icon }) => <Link href={href} key={href} aria-current={pathname === href ? "page" : undefined}>
+      {sections.map(({ href, label, Icon, also }) => <Link href={href} key={href} aria-current={pathname === href || pathname === also ? "page" : undefined}>
         <Icon size={18} aria-hidden="true" />
         <span>{label}</span>
         <PendingMark />

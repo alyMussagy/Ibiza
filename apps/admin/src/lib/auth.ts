@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createServerSupabase, hasSupabaseConfig } from "@/lib/supabase/server";
 
-export const adminRoutes = ["/", "/parceiros", "/anuncios", "/reservas", "/locais", "/auditoria", "/conta"] as const;
+export const adminRoutes = ["/", "/parceiros", "/anuncios", "/reservas", "/locais", "/auditoria", "/conta", "/estatisticas"] as const;
 export const adminOAuthNextCookie = "ibiza_admin_oauth_next";
 
 export function adminOrigin() {

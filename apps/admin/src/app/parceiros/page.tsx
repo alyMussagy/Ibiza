@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { PartnerForm } from "@admin/components/partner-form";
+import { PartnerTabs } from "@admin/components/partner-tabs";
 import { PartnerStatusForm } from "@/components/forms/partner-status-form";
 import { AdminPagination } from "@admin/components/navigation";
 import { adminPage, adminHref } from "@/features/admin/filters";
@@ -54,11 +55,8 @@ export default async function PartnersAdmin({
   return (
     <main id="main" className="shell category-page">
       <span className="eyebrow coral">IBIZA ADMIN</span>
-      <h1>Candidaturas de parceiros.</h1>
-      <p className="lead">
-        Todas as candidaturas, organizadas por estado. As decisões ficam na
-        auditoria.
-      </p>
+      <h1>Parceiros.</h1>
+      <PartnerTabs current="/parceiros" />
       {p.criado === "1" && (
         <p role="status" className="form-success">Parceiro registado e aprovado.</p>
       )}
@@ -96,7 +94,7 @@ export default async function PartnersAdmin({
           Filtrar candidaturas
         </Button>
       </form>
-      <div className="admin-applications">
+      <div className="admin-rows">
         {!applications?.length && (
           <p className="empty-state">
             Nenhuma candidatura encontrada para este filtro.
@@ -107,12 +105,17 @@ export default async function PartnersAdmin({
             (x) => x.organization_id === a.organization_id,
           );
           return (
-            <article className="account-panel" key={a.id}>
-              <span className="status-badge">{statusLabels[a.status]}</span>
-              <h2>
-                {orgs?.find((o) => o.id === a.organization_id)?.name ??
-                  "Negócio"}
-              </h2>
+            <details className="admin-row" key={a.id} open={a.status === "pending"}>
+              <summary>
+                <strong>
+                  {orgs?.find((o) => o.id === a.organization_id)?.name ??
+                    "Negócio"}
+                </strong>
+                <span className="admin-row-meta">
+                  {d ? `${d.business_type} · ${d.location}` : ""}
+                </span>
+                <span className="status-badge">{statusLabels[a.status]}</span>
+              </summary>
               <p>
                 Estado actual do negócio:{" "}
                 {
@@ -149,7 +152,7 @@ export default async function PartnersAdmin({
               ) : (
                 <p>Justificação: {a.notes}</p>
               )}
-            </article>
+            </details>
           );
         })}
       </div>

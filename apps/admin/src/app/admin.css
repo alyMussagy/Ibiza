@@ -49,3 +49,28 @@
 .admin-login-divider { margin: 24px 0; }
 @media (max-width: 760px) { .admin-app-header { padding: 12px 20px; flex-wrap: wrap; } .admin-app-brand-mark { width: 134px; height: auto; } .admin-app-header-actions { gap: 13px; } .admin-app-private { display: none; } .admin-menu-inner { gap: 22px; min-height: 55px; } .admin-menu a { min-height: 55px; } .admin-loading-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .admin-login-wrap { grid-template-columns: 1fr; gap: 30px; padding: 55px 24px 70px; background-position: 58% center; background-image: linear-gradient(rgba(7, 30, 43, .75), rgba(7, 30, 43, .48)), url('https://ibiza-mz.vercel.app/images/auth-tofo.webp'); } .admin-login-copy h1 { font-size: 3.2rem; } }
 @media (prefers-reduced-motion: reduce) { .admin-app * { scroll-behavior: auto !important; } }
+
+/* O painel não gera os utilitários de espaçamento dos botões. */
+.admin-app .ibiza-button { padding-left: 22px; padding-right: 22px; }
+.admin-app-header-actions .admin-account { position: relative; }
+.admin-account summary { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; cursor: pointer; list-style: none; }
+.admin-account summary::-webkit-details-marker { display: none; }
+.admin-account summary:focus-visible { outline: 3px solid #ff8ea1; outline-offset: 4px; border-radius: 4px; }
+.admin-account > div { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: grid; min-width: 200px; padding: 8px; background: #fff; border: 1px solid #eee6e4; border-radius: 14px; box-shadow: 0 18px 44px rgb(18 36 48 / 14%); }
+.admin-account > div a, .admin-account > div .admin-app-logout { width: 100%; min-height: 42px; padding: 0 10px; gap: 9px; border: 0; background: none; font: inherit; cursor: pointer; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 24px; }
+.admin-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid #e1ddd8; border-radius: 999px; background: #fff; color: #25222a; font-size: 14px; font-weight: 600; text-decoration: none; }
+.admin-tabs a:hover { border-color: #c91c47; }
+.admin-tabs a:focus-visible, .admin-row summary:focus-visible { outline: 3px solid #d71949; outline-offset: 2px; }
+.admin-tabs a[aria-current=page] { background: #c91c47; border-color: #c91c47; color: #fff; }
+.admin-rows { display: grid; gap: 10px; margin-top: 20px; }
+.admin-row { background: #fff; border: 1px solid #e8e3e1; border-radius: 14px; padding: 0 20px; }
+.admin-row summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 64px; cursor: pointer; }
+.admin-row summary::before { content: "\25B8"; color: #c91c47; }
+.admin-row[open] summary::before { content: "\25BE"; }
+.admin-row[open] { padding-bottom: 20px; }
+.admin-row-meta { color: #6b7278; font-size: 13px; }
+.admin-row summary .status-badge { margin-left: auto; }
+.admin-row p { margin: 8px 0; overflow-wrap: anywhere; }
+.admin-row form { max-width: 620px; }
+.admin-more { display: flex; margin: 4px 0 32px; }

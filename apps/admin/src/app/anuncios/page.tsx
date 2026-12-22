@@ -1,9 +1,8 @@
 import { PhotoGallery } from "@/components/marketplace/photo-gallery";
-import Link from "next/link";
-import { ArrowLeft, ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
 import { requireAdmin } from "@admin/lib/auth";
 import { ListingReviewForm } from "@/components/forms/listing-form";
-import { Button } from "@/components/ui/button";
+import { PartnerTabs } from "@admin/components/partner-tabs";
 export const metadata = { title: "Revisão de anúncios" };
 export default async function ListingModeration() {
   const { supabase } = await requireAdmin("/anuncios");
@@ -18,33 +17,26 @@ export default async function ListingModeration() {
   return (
     <main id="main" className="shell category-page">
       <span className="eyebrow coral">ADMINISTRAÇÃO</span>
-      <h1>Ofertas prontas para revisão.</h1>
-      <p className="lead">
-        Verifica os detalhes antes de publicar. Cada decisão fica registada.
-      </p>
-      <Button asChild variant="outline">
-        <Link href="/parceiros">
-          <ArrowLeft size={18} />
-          Candidaturas de parceiros
-        </Link>
-      </Button>
-      <p className="notice">
-        Até 100 anúncios, dos mais antigos aos mais recentes.
-      </p>
+      <h1>Anúncios por rever.</h1>
+      <PartnerTabs current="/anuncios" />
       {items?.length ? (
-        <div className="info-grid">
+        <div className="admin-rows">
           {items.map((i) => (
-            <article key={`${i.id}:${i.revision}`}>
-              <span className="status-badge">{i.category}</span>
-              <h2>{i.title}</h2>
-              <p>
-                {i.location} · {(i.price_minor / 100).toLocaleString("pt-MZ")}{" "}
-                MZN / {i.price_unit}
-              </p>
+            <details className="admin-row" key={`${i.id}:${i.revision}`}>
+              <summary>
+                <strong>{i.title}</strong>
+                <span className="admin-row-meta">
+                  {i.category} · {i.location} · {(i.price_minor / 100).toLocaleString("pt-MZ")}{" "}
+                  MZN / {i.price_unit}
+                </span>
+                <span className="status-badge">
+                  {i.listing_photos.length ? `${i.listing_photos.length} foto(s)` : "Sem fotografias"}
+                </span>
+              </summary>
               <p style={{ whiteSpace: "pre-wrap" }}>{i.description}</p>
               <PhotoGallery photos={i.listing_photos} />
               <ListingReviewForm id={i.id} revision={i.revision} />
-            </article>
+            </details>
           ))}
         </div>
       ) : (
