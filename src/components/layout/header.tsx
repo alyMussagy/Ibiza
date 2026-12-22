@@ -23,6 +23,9 @@ export function Header() {
               {c.label}
             </Link>
           ))}
+          <Link href="/mapa" aria-current={pathname === "/mapa" ? "page" : undefined}>
+            Mapa
+          </Link>
         </nav>
         <Link className="partner-link" href="/business">
           Sou parceiro <ArrowUpRight size={16} />
@@ -57,6 +60,9 @@ export function Header() {
               {c.label}
             </Link>
           ))}
+          <Link href="/mapa" onClick={() => setOpen(false)}>
+            Mapa
+          </Link>
           <Link href="/business" onClick={() => setOpen(false)}>
             Sou parceiro
           </Link>

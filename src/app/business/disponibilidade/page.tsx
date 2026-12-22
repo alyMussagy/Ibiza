@@ -30,6 +30,11 @@ export default async function Availability() {
         .limit(100)
     : { data: [], error: null };
   if (error) throw new Error("Não foi possível consultar as ofertas.");
+  // Os pedidos de estadia criam períodos fechados internos, que não são geridos aqui.
+  const periodIds = (listings ?? []).filter((l) => l.category !== "estadias").map((l) => l.id);
+  const visiblePeriods = periodIds.length
+    ? `active.eq.true,listing_id.in.(${periodIds.join(",")})`
+    : "active.eq.true";
   const { data: slots, error: slotError } = listings?.length
     ? await supabase
         .from("availability_slots")
@@ -39,6 +44,7 @@ export default async function Availability() {
           listings.map((l) => l.id),
         )
         .gte("ends_at", new Date().toISOString())
+        .or(visiblePeriods)
         .order("starts_at")
         .limit(200)
     : { data: [], error: null };

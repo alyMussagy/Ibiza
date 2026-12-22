@@ -1,6 +1,10 @@
 import Link from "next/link";
 
-export const metadata = { title: "Privacidade" };
+export const metadata = {
+  title: "Privacidade",
+  description: "Que dados o IBIZA usa, porquê e como pedir a sua correcção ou eliminação.",
+  alternates: { canonical: "/privacidade" },
+};
 
 export default function Privacy() {
   return (
@@ -9,7 +13,7 @@ export default function Privacy() {
       <h1>Privacidade, sem letras pequenas.</h1>
       <p className="lead">
         Esta página explica os dados usados pelo IBIZA nesta fase de
-        pré-lançamento. Última actualização: 25 de novembro de 2026.
+        pré-lançamento. Última actualização: 22 de dezembro de 2026.
       </p>
 
       <h2>Quem cuida dos dados</h2>
@@ -68,6 +72,24 @@ export default function Privacy() {
         candidatura de parceiro ao seu canal de origem. Não guardamos o IP nem
         o endereço completo da página de origem nessa medição. Não integramos
         ferramentas de publicidade nem recolhemos dados de pagamento na aplicação.
+      </p>
+
+      <h2>Medição de utilização</h2>
+      <p>
+        Contamos por dia quantas pesquisas com filtros são feitas e quantas
+        vezes cada oferta é aberta. Estas contagens não guardam o texto
+        pesquisado nem identificam quem o fez. Já o registo de sessão descrito
+        acima, se iniciares sessão, fica ligado à tua conta. Ainda não existe
+        eliminação automática destes registos: podes pedir que sejam apagados
+        pelo email indicado nesta página.
+      </p>
+
+      <h2>Mapa e destaques</h2>
+      <p>
+        As imagens do mapa são carregadas do OpenStreetMap, que recebe o teu
+        endereço IP para as entregar. O botão “Como chegar” abre o Google Maps.
+        Alguns estabelecimentos pagam para aparecer em destaque; aparecem sempre
+        identificados como “Patrocinado” e não recebem os teus dados.
       </p>
 
       <h2>Conservação e pedidos</h2>

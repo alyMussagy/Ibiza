@@ -14,6 +14,7 @@ export function Footer() {
           <Link href="/ofertas">Explorar Inhambane</Link>
           <Link href="/destinos">Destinos</Link>
           <Link href="/experiencias">Experiências</Link>
+          <Link href="/mapa">Mapa de Inhambane</Link>
         </div>
         <div>
           <strong>Faz parte do IBIZA</strong>

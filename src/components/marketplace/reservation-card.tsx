@@ -69,6 +69,12 @@ export function ReservationCard({
       )}
       {item.customer_note && <p>Nota do cliente: {item.customer_note}</p>}
       {item.decision_note && <p>Última decisão: {item.decision_note}</p>}
+      {manager && status === "pending" && item.total_minor > 0 && (
+        <p className="notice">
+          Em eventos, confirmar emite o bilhete de entrada. Confirma só depois
+          de combinares o pagamento com o cliente.
+        </p>
+      )}
       {choices.length > 0 && (
         <ReservationDecisionForm
           key={`${item.id}:${status}`}

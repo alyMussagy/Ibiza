@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { ReservationSupport } from "@/components/forms/reservation-support";
 import Link from "next/link";
 import { Search, RotateCcw, CalendarDays } from "lucide-react";
@@ -49,6 +50,7 @@ export default async function AdminReservations({
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range((page - 1) * 20, page * 20 - 1);
+  if (error?.code === "PGRST103" && page > 1) redirect("/reservas");
   if (error) throw new Error("Não foi possível consultar as reservas.");
   return (
     <main id="main" className="shell category-page">

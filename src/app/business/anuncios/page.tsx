@@ -17,11 +17,12 @@ export default async function Listings({
   const p = await searchParams;
   const { data: members, error: memberError } = await supabase
     .from("organization_members")
-    .select("organization_id")
-    .eq("profile_id", user.id)
-    .in("role", ["owner", "manager"]);
+    .select("organization_id,role")
+    .eq("profile_id", user.id);
   if (memberError) throw new Error("Não foi possível consultar os negócios.");
-  const ids = (members ?? []).map((m) => m.organization_id);
+  const ids = (members ?? [])
+    .filter((m) => m.role === "owner" || m.role === "manager")
+    .map((m) => m.organization_id);
   const { data: orgs, error: orgError } = ids.length
     ? await supabase
         .from("organizations")
@@ -70,7 +71,7 @@ export default async function Listings({
       {!orgs?.length ? (
         <div className="empty-state">
           <Store size={36} />
-          <h2>Precisas de um negócio aprovado.</h2>
+          <h2>{members?.length && !ids.length ? "O teu papel não permite gerir anúncios." : "Precisas de um negócio aprovado."}</h2>
           <p>
             A criação de anúncios está disponível para proprietários e gestores
             de parceiros aprovados.
@@ -105,7 +106,8 @@ export default async function Listings({
                 }
                 archived={editing.status === "archived"}
               />
-              {["draft", "rejected"].includes(editing.review_status) &&
+              {editing.status !== "archived" &&
+              ["draft", "rejected"].includes(editing.review_status) &&
               editing.listing_photos.length < 8 ? (
                 <PhotoUpload
                   key={editing.revision}

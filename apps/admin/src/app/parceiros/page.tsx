@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { PartnerStatusForm } from "@/components/forms/partner-status-form";
 import { AdminPagination } from "@admin/components/navigation";
 import { adminPage, adminHref } from "@/features/admin/filters";
@@ -33,6 +34,7 @@ export default async function PartnersAdmin({
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range((page - 1) * 20, page * 20 - 1);
+  if (error?.code === "PGRST103" && page > 1) redirect("/parceiros");
   if (error) throw new Error("Não foi possível carregar candidaturas.");
   const ids = applications?.map((a) => a.organization_id) ?? [];
   const [orgResult, detailResult] = await Promise.all([

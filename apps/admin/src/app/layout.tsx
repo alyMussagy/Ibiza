@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">Saltar para o conteúdo</a>
         <header className="admin-app-header">
           <Link href="/" className="admin-app-brand" aria-label="IBIZA Operação — início">
-            <Image src="https://ibiza-mz.vercel.app/brand/ibiza-oficial.png" alt="IBIZA" width={1774} height={887} className="admin-app-brand-mark" priority />
+            <Image src="/brand/ibiza-travel-v2.png" alt="IBIZA Travel" width={600} height={235} className="admin-app-brand-mark" priority />
             <span className="admin-app-brand-divider" aria-hidden="true" />
             <span>Operação</span>
           </Link>

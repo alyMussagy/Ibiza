@@ -78,7 +78,7 @@ export function AvailabilityForm({
       </label>
       <p className="notice">
         {event
-          ? "Cada categoria tem capacidade e preço próprios. Bilhetes pagos ainda não são emitidos. "
+          ? "Cada categoria tem capacidade e preço próprios. O bilhete é emitido quando confirmas o pedido. "
           : "Cria períodos fechados, sem sobreposição na mesma oferta. "}{" "}
         Define na descrição se uma unidade corresponde a uma pessoa, quarto,
         mesa ou grupo. O preço cobre o período completo.

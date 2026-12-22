@@ -37,15 +37,18 @@ function Trend({ traffic, days }: { traffic: Traffic | null; days: number }) {
   if (!traffic) return <p className="ops-empty">A medição de acessos está a ser preparada.</p>;
   if (!traffic.sessions) return <p className="ops-empty">As primeiras sessões aparecerão aqui.</p>;
   const buckets = days === 7 ? 7 : days === 30 ? 10 : 12;
-  const today = Date.now();
+  // Dias de calendário em Maputo: o último intervalo inclui sempre o dia de hoje.
+  const today = Date.parse(`${new Date(Date.now() + 7200000).toISOString().slice(0, 10)}T00:00:00Z`);
   const chart = Array.from({ length: buckets }, (_, index) => {
-    const from = today - (days - index * days / buckets) * 86400000;
-    const to = today - (days - (index + 1) * days / buckets) * 86400000;
+    const first = Math.round(index * days / buckets);
+    const next = Math.round((index + 1) * days / buckets);
+    const from = today - (days - 1 - first) * 86400000;
+    const to = today - (days - next) * 86400000;
     return {
-      label: new Intl.DateTimeFormat("pt-MZ", { day: "2-digit", month: "short", timeZone: "Africa/Maputo" }).format(to),
+      label: new Intl.DateTimeFormat("pt-MZ", { day: "2-digit", month: "short", timeZone: "UTC" }).format(to),
       value: traffic.trend.reduce((total, entry) => {
-        const date = Date.parse(`${entry.day}T12:00:00+02:00`);
-        return date >= from && date < to ? total + entry.count : total;
+        const date = Date.parse(`${entry.day}T00:00:00Z`);
+        return date >= from && date <= to ? total + entry.count : total;
       }, 0),
     };
   });
@@ -66,25 +69,36 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   const today = new Date(now.getTime() + 7200000).toISOString().slice(0, 10);
   const start = `${today}T00:00:00+02:00`;
   const end = new Date(Date.parse(start) + 86400000).toISOString();
-  const [counts, audit, trafficResult] = await Promise.all([
+  const [counts, audit, trafficResult, funnelResult] = await Promise.all([
     Promise.all([
       supabase.from("partner_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
       supabase.from("organizations").select("id", { count: "exact", head: true }).eq("approval", "approved"),
       supabase.from("listings").select("id", { count: "exact", head: true }).eq("review_status", "pending"),
       supabase.from("reservations").select("id", { count: "exact", head: true }).eq("status", "pending").gt("expires_at", now.toISOString()),
       supabase.from("reservations").select("id", { count: "exact", head: true }).eq("status", "confirmed").gte("starts_at", start).lt("starts_at", end),
-      supabase.from("reservations").select("id", { count: "exact", head: true }).eq("status", "confirmed").gte("created_at", since),
+      supabase.from("reservations").select("id", { count: "exact", head: true }).in("status", ["confirmed", "completed"]).gte("created_at", since),
       supabase.from("reservations").select("id", { count: "exact", head: true }).eq("status", "cancelled").gte("updated_at", since),
       supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "published"),
       supabase.from("partner_applications").select("id", { count: "exact", head: true }).gte("created_at", since),
     ]),
     supabase.from("audit_logs").select("id,action,created_at").order("created_at", { ascending: false }).order("id", { ascending: false }).limit(7),
     supabase.rpc("admin_traffic_summary", { period_days: days }),
+    supabase.rpc("admin_funnel_summary", { period_days: days }),
   ]);
   if (counts.some((result) => result.error) || audit.error)
     throw new Error("Não foi possível carregar a operação do IBIZA.");
 
   const traffic = trafficResult.error ? null : trafficResult.data as Traffic | null;
+  const funnel = funnelResult.error ? null : funnelResult.data as Record<string, number> | null;
+  const funnelSteps = [
+    { source: "Sessões no site", count: traffic?.sessions ?? 0 },
+    { source: "Pesquisas com filtros", count: funnel?.searches ?? 0 },
+    { source: "Ofertas vistas", count: funnel?.offer_views ?? 0 },
+    { source: "Contas confirmadas", count: funnel?.signups ?? 0 },
+    { source: "Pedidos de reserva", count: funnel?.requests ?? 0 },
+    { source: "Pedidos confirmados", count: funnel?.confirmations ?? 0 },
+    { source: "Candidaturas de parceiros", count: funnel?.applications ?? 0 },
+  ];
   const devices = traffic?.devices ?? { mobile: 0, desktop: 0, tablet: 0 };
   const queue = [
     { label: "Candidaturas por rever", value: counts[0].count, href: "/parceiros?estado=pending", Icon: Building2 },
@@ -125,6 +139,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
           {traffic?.sessions ? <div className="ops-device-list">{deviceRows.map(({ label, value, Icon }) => <div className="ops-device-row" key={label}>
             <span><Icon size={17} aria-hidden="true" />{label}</span><span className="ops-track"><span style={{ width: `${value / traffic.sessions * 100}%` }} /></span><strong>{Math.round(value / traffic.sessions * 100)}%</strong>
           </div>)}</div> : <p className="ops-empty">{traffic ? "Ainda não há sessões para comparar." : "A medição de dispositivos está a ser preparada."}</p>}</section>
+        <RankedPanel className="ops-location-panel" title="Funil" description="Totais do período · contagens de eventos, não de pessoas únicas" items={funnel ? funnelSteps : []} empty="A medição do funil está a ser preparada." />
         <RankedPanel title="Origem das visitas" description="Canal da primeira visita de cada sessão" items={traffic?.sources ?? []} empty={traffic ? "As origens aparecerão com as primeiras sessões." : "A medição de origens está a ser preparada."} />
         <RankedPanel title="Leads de parceiros" description={`${number(counts[8].count)} candidaturas no período · primeira origem conhecida`} items={traffic?.lead_sources ?? []} empty={traffic ? "Ainda não há candidaturas neste período." : "A atribuição de candidaturas está a ser preparada."} />
         <RankedPanel className="ops-location-panel" title="De onde nos visitam" description="País e cidade aproximados pela rede · sem localização precisa" items={locations} empty={traffic ? "A localização das novas visitas aparecerá aqui." : "A medição de localização está a ser preparada."} />

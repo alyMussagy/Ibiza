@@ -72,8 +72,8 @@ export default async function Tickets() {
           <Ticket size={32} />
           <h2>Ainda não tens bilhetes.</h2>
           <p>
-            Os bilhetes gratuitos aparecem após a confirmação da reserva.
-            Bilhetes pagos dependem da activação dos pagamentos.
+            Os bilhetes aparecem depois de o organizador confirmar o teu pedido.
+            O pagamento é combinado com o organizador.
           </p>
         </div>
       )}

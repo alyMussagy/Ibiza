@@ -5,6 +5,7 @@ import { CategoryRail } from "@/components/marketplace/category-rail";
 import { SearchForm } from "@/components/marketplace/search-form";
 import { LiveOffers } from "@/components/marketplace/live-offers";
 import { Button } from "@/components/ui/button";
+export const metadata = { alternates: { canonical: "/" } };
 export default function Home() {
   return (
     <main id="main">

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { recordFunnelEvent } from "@/features/analytics/funnel";
 import {
   Store,
   Compass,
@@ -19,7 +21,11 @@ import {
   offerPageSize,
   type OfferParams,
 } from "@/features/listings/filters";
-export const metadata = { title: "Ofertas dos parceiros" };
+export const metadata = {
+  title: "Ofertas dos parceiros",
+  description: "Pesquisa alojamentos, eventos, restaurantes e experiências de parceiros aprovados em Inhambane.",
+  alternates: { canonical: "/ofertas" },
+};
 export default async function Offers({
   searchParams,
 }: {
@@ -55,7 +61,11 @@ export default async function Offers({
     supabase?.auth.getUser() ?? Promise.resolve({ data: { user: null } }),
   ]);
   const { data: items, error, count } = result;
+  // PostgREST responde PGRST103 quando a página pedida já não existe.
+  if (error?.code === "PGRST103" && f.page > 1) redirect(offersHref(f, 1));
   if (error) throw new Error("Não foi possível consultar as ofertas.");
+  if (supabase && f.page === 1 && (f.q || f.category || f.location || f.maximum !== null))
+    await recordFunnelEvent("search_performed");
   const user = auth.data.user;
   let saved = new Set<string>();
   if (user && supabase && items?.length) {
