@@ -1,0 +1,39 @@
+name: Enviar emails de notificação
+
+# Só corre a partir do ramo principal e depois de definidos os secrets no GitHub.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: send-emails
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      SMTP_FROM: ${{ secrets.SMTP_FROM }}
+      NEXT_PUBLIC_APP_URL: https://ibiza-mz.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+        if: env.SMTP_HOST != ''
+      - uses: actions/setup-node@v4
+        if: env.SMTP_HOST != ''
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --omit=dev --ignore-scripts
+        if: env.SMTP_HOST != ''
+      - run: npm run emails:send
+        if: env.SMTP_HOST != ''
