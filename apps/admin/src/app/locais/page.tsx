@@ -21,7 +21,8 @@ export default async function Places({ searchParams }: { searchParams: Promise<{
       <span className="eyebrow coral">MAPA E PUBLICIDADE</span>
       <h1>Locais.</h1>
       <p className="lead">Estabelecimentos e serviços que aparecem no mapa do site.</p>
-      {p.guardado === "1" && <p role="status" className="form-success">Local guardado.</p>}
+      {p.guardado === "publicado" && <p role="status" className="form-success">Local publicado no mapa do site.</p>}
+      {p.guardado === "rascunho" && <p role="status" className="form-success">Guardado como rascunho. Ainda não aparece no site.</p>}
       {editing || p.novo === "1" ? (
         <section className="account-card">
           <h2>{editing ? "Editar local" : "Novo local"}</h2>
@@ -41,7 +42,7 @@ export default async function Places({ searchParams }: { searchParams: Promise<{
           <div className="info-grid">
             {places.map((item) => (
               <article key={item.id}>
-                <span className="status-badge">{item.published ? (isSponsored(item) ? "Visível · Patrocinado" : "Visível") : "Oculto"}</span>
+                <span className="status-badge">{item.published ? (isSponsored(item) ? "Publicado · Patrocinado" : "Publicado") : "Rascunho"}</span>
                 <h2>{item.name}</h2>
                 <p>{placeCategories.find((c) => c.value === item.category)?.label} · {item.locality}</p>
                 {item.featured_until && <p>Destaque pago até {item.featured_until.split("-").reverse().join("/")}</p>}

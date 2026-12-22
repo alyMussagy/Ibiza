@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { LoaderCircle, Save } from "lucide-react";
+import { EyeOff, LoaderCircle, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormSelect } from "@/components/ui/form-select";
 import { placeCategories, type Place } from "@/features/places/catalog";
@@ -10,6 +10,8 @@ import { LocationPicker } from "./location-picker";
 
 export function PlaceForm({ place }: { place?: Place }) {
   const [state, action, pending] = useActionState(savePlace, {});
+  const live = !!place?.published;
+  // O primeiro botão é o que a tecla Enter usa: nunca publica nem retira sem querer.
   return (
     <form action={action} onSubmit={keepValues(action)} className="account-form">
       <input type="hidden" name="id" value={place?.id ?? ""} />
@@ -42,17 +44,26 @@ export function PlaceForm({ place }: { place?: Place }) {
       </fieldset>
       <fieldset>
         <legend>Publicação</legend>
+        <p className="wide-field">
+          {live ? "Este local está publicado no mapa do site." : "Este local ainda não aparece no site. Carrega em Publicar quando estiver pronto."}
+        </p>
         <label>
           Patrocinado até (deixa vazio se não pagou destaque)
           <input name="featured_until" type="date" defaultValue={place?.featured_until ?? ""} />
         </label>
-        <label className="check-field"><input name="published" type="checkbox" defaultChecked={place?.published ?? false} /> Visível no mapa público</label>
       </fieldset>
       {state.error && <p role="alert" className="form-error">{state.error}</p>}
-      <Button disabled={pending}>
-        {pending ? <LoaderCircle className="animate-spin" size={18} aria-hidden="true" /> : <Save size={18} aria-hidden="true" />}
-        {pending ? "A guardar…" : "Guardar local"}
-      </Button>
+      <div className="account-links">
+        <Button name="published" value={live ? "sim" : "nao"} variant={live ? "default" : "outline"} disabled={pending}>
+          {pending ? <LoaderCircle className="animate-spin" size={18} aria-hidden="true" /> : <Save size={18} aria-hidden="true" />}
+          {live ? "Actualizar no site" : "Guardar rascunho"}
+        </Button>
+        <Button name="published" value={live ? "nao" : "sim"} variant={live ? "outline" : "default"} disabled={pending}>
+          {live ? <EyeOff size={18} aria-hidden="true" /> : <Send size={18} aria-hidden="true" />}
+          {live ? "Retirar do site" : "Publicar"}
+        </Button>
+      </div>
+      {pending && <p role="status">A processar…</p>}
     </form>
   );
 }

@@ -30,10 +30,11 @@ export async function savePlace(_: { error?: string }, form: FormData): Promise<
   if (!position) return { error: "Coordenadas inválidas. Usa o formato -23.8535, 35.5472." };
   const { data: saved, error } = await supabase.rpc("save_place", {
     target: id || null,
-    payload: { ...fields, ...position, featured_until: featured_until || null, published: form.get("published") === "on" },
+    payload: { ...fields, ...position, featured_until: featured_until || null, published: form.get("published") === "sim" },
   });
   if (error) return { error: "Não foi possível guardar o local." };
   revalidatePath("/locais");
+  const result = form.get("published") === "sim" ? "publicado" : "rascunho";
   // Um local novo abre logo para se juntar a fotografia.
-  redirect(id ? "/locais?guardado=1" : `/locais?editar=${saved}&guardado=1`);
+  redirect(id ? `/locais?guardado=${result}` : `/locais?editar=${saved}&guardado=${result}`);
 }
