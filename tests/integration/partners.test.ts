@@ -14,7 +14,7 @@ async function asUser(id: string) {
 }
 beforeAll(async () => {
   await db.exec(
-    `CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY,raw_user_meta_data jsonb DEFAULT '{}',email_confirmed_at timestamptz); CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; GRANT USAGE ON SCHEMA public,auth TO anon,authenticated;`,
+    `CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY,raw_user_meta_data jsonb DEFAULT '{}',email_confirmed_at timestamptz,email text); CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; GRANT USAGE ON SCHEMA public,auth TO anon,authenticated;`,
   );
   await db.exec(
     "CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(),bucket_id text,name text,UNIQUE(bucket_id,name)); ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; GRANT USAGE ON SCHEMA storage TO anon,authenticated; GRANT SELECT,INSERT,UPDATE ON storage.objects TO anon,authenticated;",
@@ -41,6 +41,7 @@ beforeAll(async () => {
     "0018_funnel.sql",
     "0019_tickets_on_confirmation.sql",
     "0020_places.sql",
+    "0021_admin_create_partner.sql",
   ])
     await db.exec(
       readFileSync(
@@ -743,4 +744,29 @@ it("locais: só administradores escrevem e o público só vê os publicados", as
   expect((await db.query<{ name: string }>("SELECT name FROM public.places")).rows).toEqual([{ name: "Bar visível" }]);
   await expect(db.query("UPDATE public.places SET published=true")).rejects.toThrow("permission denied");
   await expect(db.query("SELECT public.save_place(NULL,$1)", [place("Anon", true)])).rejects.toThrow("permission denied");
+});
+
+it("só o administrador regista parceiros, já aprovados, para uma conta confirmada de outra pessoa", async () => {
+  await db.exec(
+    `RESET ROLE; UPDATE auth.users SET email='bob@example.test' WHERE id='${bob}'; UPDATE auth.users SET email='admin@example.test' WHERE id='${admin}'; UPDATE auth.users SET email='novo@example.test' WHERE id='${unconfirmed}'`,
+  );
+  const create = (email: string, name = "Casa do Bob") =>
+    db.query<{ id: string }>(
+      "SELECT public.admin_create_partner($1,$2,'estadias','c@example.test','+258 840000000','Tofo','Descrição suficientemente longa') AS id",
+      [email, name],
+    );
+  await asUser(alice);
+  await expect(create("bob@example.test")).rejects.toThrow("Administrator required");
+  await asUser(admin);
+  await expect(create("ninguem@example.test")).rejects.toThrow("Owner account not found");
+  await expect(create("novo@example.test")).rejects.toThrow("Owner account not found");
+  await expect(create("admin@example.test")).rejects.toThrow("own organization");
+  const { id } = (await create("BOB@example.test")).rows[0];
+  await expect(create("bob@example.test", "casa do bob")).rejects.toThrow("already exists");
+  await db.exec("RESET ROLE");
+  const rows = await db.query(
+    "SELECT o.approval, m.role, m.profile_id FROM public.organizations o JOIN public.organization_members m ON m.organization_id=o.id WHERE o.id=$1",
+    [id],
+  );
+  expect(rows.rows).toEqual([{ approval: "approved", role: "owner", profile_id: bob }]);
 });

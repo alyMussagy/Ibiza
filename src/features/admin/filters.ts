@@ -39,6 +39,7 @@ export function adminHref(
 }
 export const auditLabels: Record<string, string> = {
   "place.saved": "Local guardado",
+  "partner.created": "Parceiro registado pela administração",
   "partner.submitted": "Candidatura enviada",
   "partner.reviewed": "Candidatura revista",
   "listing.saved": "Anúncio guardado",

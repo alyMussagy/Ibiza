@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { PartnerForm } from "@admin/components/partner-form";
 import { PartnerStatusForm } from "@/components/forms/partner-status-form";
 import { AdminPagination } from "@admin/components/navigation";
 import { adminPage, adminHref } from "@/features/admin/filters";
-import { Search } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormSelect } from "@/components/ui/form-select";
 import { requireAdmin } from "@admin/lib/auth";
@@ -12,7 +14,7 @@ export const metadata = { title: "Aprovação de parceiros" };
 export default async function PartnersAdmin({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string; estado?: string }>;
+  searchParams: Promise<{ pagina?: string; estado?: string; novo?: string; criado?: string }>;
 }) {
   const { supabase } = await requireAdmin("/parceiros");
   const p = await searchParams;
@@ -57,6 +59,23 @@ export default async function PartnersAdmin({
         Todas as candidaturas, organizadas por estado. As decisões ficam na
         auditoria.
       </p>
+      {p.criado === "1" && (
+        <p role="status" className="form-success">Parceiro registado e aprovado.</p>
+      )}
+      {p.novo === "1" ? (
+        <section className="account-card">
+          <h2>Novo parceiro</h2>
+          <PartnerForm />
+          <Link href="/parceiros" className="text-link">Cancelar</Link>
+        </section>
+      ) : (
+        <Button asChild>
+          <Link href="/parceiros?novo=1">
+            <UserPlus size={18} aria-hidden="true" />
+            Adicionar parceiro
+          </Link>
+        </Button>
+      )}
       <form method="get" action="/parceiros" className="offer-filters">
         <label>
           Estado da candidatura
