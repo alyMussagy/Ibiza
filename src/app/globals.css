@@ -1911,3 +1911,5 @@ a.bg-primary {
 .map-filters button:focus-visible { outline: 3px solid #ff8ea1; outline-offset: 2px; }
 .map-filters button[aria-pressed="true"] { background: #c91c47; border-color: #c91c47; color: #fff; }
 .map-dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+
+.password-field { display: grid; gap: 8px; }

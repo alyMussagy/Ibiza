@@ -1,22 +1,33 @@
 "use client";
-import { useActionState } from "react";
-import { KeyRound, LoaderCircle } from "lucide-react";
+import { useActionState, useId, useState, type InputHTMLAttributes } from "react";
+import { Eye, EyeOff, KeyRound, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { changeAdminPassword } from "@admin/lib/account-actions";
+
+function PasswordField({ label, ...input }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const toggle = `${visible ? "Ocultar" : "Mostrar"}: ${label}`;
+  return (
+    <div className="password-field">
+      <label htmlFor={id}>{label}</label>
+      <span className="password-control">
+        <input {...input} id={id} type={visible ? "text" : "password"} required maxLength={128} />
+        <button type="button" className="password-toggle" onClick={() => setVisible(!visible)} aria-label={toggle} title={toggle}>
+          {visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+        </button>
+      </span>
+    </div>
+  );
+}
 
 export function PasswordForm() {
   const [state, action, pending] = useActionState(changeAdminPassword, {});
   return (
     <form action={action} className="account-form">
-      <label>Palavra-passe actual
-        <input name="current" type="password" autoComplete="current-password" required maxLength={128} />
-      </label>
-      <label>Nova palavra-passe (mínimo 12 caracteres)
-        <input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} />
-      </label>
-      <label>Repetir a nova palavra-passe
-        <input name="confirmation" type="password" autoComplete="new-password" required minLength={12} maxLength={128} />
-      </label>
+      <PasswordField label="Palavra-passe actual" name="current" autoComplete="current-password" />
+      <PasswordField label="Nova palavra-passe (mínimo 12 caracteres)" name="password" autoComplete="new-password" minLength={12} />
+      <PasswordField label="Repetir a nova palavra-passe" name="confirmation" autoComplete="new-password" minLength={12} />
       {state.error && <p role="alert" className="form-error">{state.error}</p>}
       {state.success && <p role="status" className="form-success">{state.success}</p>}
       <Button disabled={pending}>
